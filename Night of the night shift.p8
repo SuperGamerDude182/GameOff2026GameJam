@@ -126,19 +126,19 @@ function init_bullets()
  mouse_pos_y=63
  poke(0x5f2d,1)
  
- bullet_delay=1
+ bullet_last_fired=0
+ bullet_ready=false
  
 	bullets = {}
 end
 
 function update_bullets()
-	--mouse_pos_y=stat(33)
+	if time()>(bullet_last_fired+0.3) then
+		bullet_last_fired=time()
+		bullet_ready=true
+	end
+	
 	for b in all(bullets) do
-		--b.x = b.x+1
-		--move_bullet(b)
-		--angle=atan2(b.target_x-b.x, b.target_y-b.y)
-		--bullet_dx=sin(angle)*2
-		--bullet_dy=cos(angle)*2
 		b.x+=b.bullet_dx
 		b.y+=b.bullet_dy
 		if b.x > 128 then
@@ -148,7 +148,6 @@ function update_bullets()
 end
 
 function draw_gun()
-	--spr(4,stat(32),mouse_pos_y)
 	spr(4,stat(32),stat(33))
 end
 
@@ -159,33 +158,21 @@ function draw_bullets()
 end
 
 function shoot()
- mouse_pos_x=stat(32)
-	mouse_pos_y=stat(33)
-	angle=atan2(mouse_pos_x-player.x, mouse_pos_y-player.y)
-
-	add(bullets,{
-	x=player.x,
-	y=player.y,
-	bullet_dy=sin(angle)*2,
-	bullet_dx=cos(angle)*2
-	})
+	if bullet_ready==true then
+	 mouse_pos_x=stat(32)
+		mouse_pos_y=stat(33)
+		angle=atan2(mouse_pos_x-player.x, mouse_pos_y-player.y)
+	
+		add(bullets,{
+		x=player.x,
+		y=player.y,
+		bullet_dy=sin(angle)*2,
+		bullet_dx=cos(angle)*2
+		})
+		bullet_ready=false
+	end
 	
 end
-
---function move_bullet(b)
-	--angle=atan2(b.target_x-b.x, b.target_y-b.y)
-	--bullet_dx=sin(angle)*2
-	--bullet_dy=cos(angle)*2
-	--b.x+=bullet_dx
-	--b.y+=bullet_dy
---end
-
---1. grab x + y at
---moment of click
---2. create bullet at player gun
--- to move to that x+y
---3. bullet drawn moving to
--- x + y at some speed
 __gfx__
 0000000004444440044444400444444000055000000550000000000066666666c888888805500000000000000000000000000000000000000000000000000000
 00000000471ff174471ff174471ff174000550000005500000000000666666668c777778511b3115000000000000000000000000000000000000000000000000
