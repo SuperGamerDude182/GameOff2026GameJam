@@ -19,7 +19,7 @@ function _draw()
  draw_player()
  draw_enemies()
  draw_bullets()
- draw_gun()
+ draw_cursor()
 end
 -->8
 function init_player()
@@ -99,17 +99,37 @@ function init_enemies()
 	enemies = {}
 	add(enemies,{x=100,y=60,health=5,swap=1,counter=1})
 	add(enemies,{x=30,y=60,health=5,swap=1,counter=1})
+ add(enemies,{x=30,y=90,health=20,swap=1,counter=1})
+	enemy_spawn_timer=0
+	enemy_spawn_number=1
 end
 
 function update_enemies()
+ spawn_enemies()
+ 
 	for e in all(enemies) do
 		for b in all(bullets) do
 			if abs(e.x-b.x)<8 and abs(e.y-b.y)<8 then
 				--bullet things like damage
-				del(enemies,e)
+				del(bullets,b)
+				e.health-=b.damage
+				if(e.health<=0) then
+					del(enemies,e)
+				end
 			end
 		end
-		if e.swap == 1 then
+		move_enemies(e)
+	end
+end
+
+function draw_enemies()
+	for e in all(enemies) do
+		spr(32,e.x,e.y)
+	end
+end
+
+function move_enemies(e)
+ if e.swap == 1 then
 			if e.counter <= 6 then
 				e.x-=1
 				e.counter+=1 
@@ -124,17 +144,24 @@ function update_enemies()
 			else
 					e.swap = 1
 					e.counter=0
-			end
-		end
-	end
-end
-
-function draw_enemies()
-	for e in all(enemies) do
-		spr(32,e.x,e.y)
-	
-	end
-	
+	  end
+  end
+ end
+ 
+function spawn_enemies()
+if enemy_spawn_timer<=0 then
+  for i=enemy_spawn_number,0,-1 do
+ 	 add(enemies,{
+ 	 x=rnd(90)+20,
+ 	 y=rnd(90)+20,
+ 	 health=rnd(10)+5,
+ 	 swap=1,
+ 	 counter=1})
+  end
+  enemy_spawn_timer=rnd(5)+7
+  enemy_spawn_number=rnd(3)+1
+ end
+ enemy_spawn_timer-=0.1
 end
 -->8
 function init_bullets()
@@ -163,7 +190,7 @@ function update_bullets()
 	end
 end
 
-function draw_gun()
+function draw_cursor()
 	spr(48,stat(32),stat(33))
 end
 
@@ -183,7 +210,8 @@ function shoot()
 		x=player.x,
 		y=player.y,
 		bullet_dy=sin(angle)*2,
-		bullet_dx=cos(angle)*2
+		bullet_dx=cos(angle)*2,
+		damage=3
 		})
 		bullet_ready=false
 	end
