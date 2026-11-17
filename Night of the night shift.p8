@@ -97,9 +97,9 @@ end
 -->8
 function init_enemies()
 	enemies = {}
-	add(enemies,{x=100,y=60,health=5,swap=1,counter=1})
-	add(enemies,{x=30,y=60,health=5,swap=1,counter=1})
- add(enemies,{x=30,y=90,health=20,swap=1,counter=1})
+--	add(enemies,{x=100,y=60,health=5,swap=1,counter=1})
+--	add(enemies,{x=30,y=60,health=5,swap=1,counter=1})
+-- add(enemies,{x=30,y=90,health=20,swap=1,counter=1})
 	enemy_spawn_timer=0
 	enemy_spawn_number=1
 end
@@ -129,9 +129,28 @@ function draw_enemies()
 end
 
 function move_enemies(e)
- if e.swap == 1 then
+ if e.movement == 1 then
+  if e.swap == 1 then
 			if e.counter <= 6 then
 				e.x-=1
+				e.counter+=1 
+			else
+				e.swap=2
+				e.counter=0
+			end
+		elseif e.swap == 2 then
+			if e.counter <= 6 then
+				e.x+=1
+				e.counter+=1
+			else
+					e.swap=1
+					e.counter=0
+			end
+	 end
+ else
+  if e.swap == 1 then
+			if e.counter <= 6 then
+				e.y-=1
 				e.counter+=1 
 			else
 				e.swap = 2
@@ -139,7 +158,7 @@ function move_enemies(e)
 			end
 		elseif e.swap == 2 then
 			if e.counter <= 6 then
-				e.x+=1
+				e.y+=1
 				e.counter+=1
 			else
 					e.swap = 1
@@ -147,6 +166,8 @@ function move_enemies(e)
 	  end
   end
  end
+end
+
  
 function spawn_enemies()
 if enemy_spawn_timer<=0 then
@@ -155,6 +176,7 @@ if enemy_spawn_timer<=0 then
  	 x=rnd(90)+20,
  	 y=rnd(90)+20,
  	 health=rnd(10)+5,
+ 	 movement=flr(rnd(2)),
  	 swap=1,
  	 counter=1})
   end
