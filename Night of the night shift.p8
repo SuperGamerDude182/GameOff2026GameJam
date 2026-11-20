@@ -20,6 +20,7 @@ function _draw()
  draw_enemies()
  draw_bullets()
  draw_cursor()
+ dcam()
 end
 -->8
 function init_player()
@@ -28,17 +29,26 @@ function init_player()
 	spp=1
 	player = {
 	x = 63,
- y = 63
+ y = 63,
  }
 end
 
 function update_player()
 --probably check health+other
-	if spp<3.9 then
-	 spp=spp+.1
-	else
-		spp=1
-	end
+	mouse_pos_x=stat(32)
+		if mouse_pos_x >= 63 then
+			if spp<3.9 then
+	 		spp=spp+.1
+			else
+				spp=1
+			end
+		elseif mouse_pos_x <= 63 then
+			if spp<6.9 then
+	 		spp=spp+.1
+			else
+				spp=4
+			end
+		end
 	move(player)
 end
 
@@ -238,6 +248,10 @@ function shoot()
 		bullet_ready=false
 	end
 	
+end
+-->8
+function dcam()
+	camera(player.x-63,player.y-63)
 end
 __gfx__
 00000000044444400444444004444440044444400444444004444440000550000005500000000000000000000000000000000000000000000000000000000000
