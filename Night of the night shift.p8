@@ -119,7 +119,7 @@ function update_enemies()
  
 	for e in all(enemies) do
 		for b in all(bullets) do
-			if abs(e.x-b.x)<8 and abs(e.y-b.y)<8 then
+			if abs(e.x-b.x)<5 and abs(e.y-b.y)<8 then
 				--bullet things like damage
 				del(bullets,b)
 				e.health-=b.damage
@@ -139,7 +139,7 @@ function draw_enemies()
 end
 
 function move_enemies(e)
- if e.movement == 1 then
+ if e.movement == 0 then
   if e.swap == 1 then
 			if e.counter <= 6 then
 				e.x-=1
@@ -157,7 +157,10 @@ function move_enemies(e)
 					e.counter=0
 			end
 	 end
- else
+	 if distance_check(player,e)<25 then
+	 	e.movement=2
+	 end 
+ elseif e.movement == 1 then
   if e.swap == 1 then
 			if e.counter <= 6 then
 				e.y-=1
@@ -175,6 +178,15 @@ function move_enemies(e)
 					e.counter=0
 	  end
   end
+  if distance_check(player,e)<25 then
+	 	e.movement=2
+	 end
+	elseif e.movement==2 then
+		e.enemy_angle=atan2(player.x-e.x, player.y-e.y)
+  e.enemy_dy=sin(e.enemy_angle)*0.5
+		e.enemy_dx=cos(e.enemy_angle)*0.5
+		e.x+=e.enemy_dx
+		e.y+=e.enemy_dy	
  end
 end
 
@@ -188,12 +200,23 @@ if enemy_spawn_timer<=0 then
  	 health=rnd(10)+5,
  	 movement=flr(rnd(2)),
  	 swap=1,
- 	 counter=1})
+ 	 counter=1,
+ 	 enemy_angle=0,
+ 	 enemy_dy=0,
+ 	 enemy_dx=0
+ 	 })
   end
   enemy_spawn_timer=rnd(5)+7
   enemy_spawn_number=rnd(3)+1
  end
  enemy_spawn_timer-=0.1
+end
+
+function distance_check(player,e)
+	local dx = player.x-e.x 
+	local dy = player.y-e.y
+	dist = sqrt(dx^2+dy^2)
+	return dist
 end
 -->8
 function init_bullets()
@@ -213,6 +236,9 @@ function update_bullets()
 		bullet_ready=true
 	end
 	
+	--need actual code
+	--to better delete bullets
+	--and not have too many
 	for b in all(bullets) do
 		b.x+=b.bullet_dx
 		b.y+=b.bullet_dy
