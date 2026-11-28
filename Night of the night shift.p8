@@ -160,84 +160,188 @@ function draw_enemies()
 end
 
 function move_enemies(e)
- if e.movement == 0 then
+ local lx = e.x
+	local ly = e.y
+	--movement should be
+	--1. enemy spawns
+	--2. enemy moves to random
+	--   point in store (movement 0)
+	--3. enemy moves back and forth
+	--   (movement 1+2)  
+	--4. enemies lock to player
+	--   or customer if in range
+	--   (at any point)
+	--   (movement 3)
+ if distance_check(player,e)<25 then
+	 e.movement=3
+	end
+	 
+	if e.movement == 0 then
+		e.enemy_angle=atan2(e.target_x-e.x, e.target_y-e.y)
+  e.enemy_dy=sin(e.enemy_angle)*e.speed
+		e.enemy_dx=cos(e.enemy_angle)*e.speed
+		
+		e.x+=e.enemy_dx
+		check_x_collision(e,lx,ly)
+
+		e.y+=e.enemy_dy
+  check_y_collision(e,lx,ly)
+  
+		if(abs(e.target_x-e.x)<1) then
+		 if(abs(e.target_y-e.y)<1) then
+		  e.movement=1
+		 end
+		end
+ elseif e.movement == 1 then
   if e.swap == 1 then
 			if e.counter <= 6 then
 				e.x-=1
+				check_x_collision(e,lx,ly)
 				e.counter+=1 
 			else
 				e.swap=2
 				e.counter=0
+				if(rnd(1)<0.2) then
+				 e.movement=2
+				end
 			end
 		elseif e.swap == 2 then
 			if e.counter <= 6 then
 				e.x+=1
+				check_x_collision(e,lx,ly)
 				e.counter+=1
 			else
-					e.swap=1
-					e.counter=0
+				e.swap=1
+				e.counter=0
+				if(rnd(1)<0.2) then
+				 e.movement=2
+				end
 			end
 	 end
-	 if distance_check(player,e)<25 then
-	 	e.movement=2
-	 end 
- elseif e.movement == 1 then
+ elseif e.movement == 2 then
   if e.swap == 1 then
 			if e.counter <= 6 then
 				e.y-=1
+				check_y_collision(e,lx,ly)
 				e.counter+=1 
 			else
 				e.swap = 2
 				e.counter = 0
+				if(rnd(1)<0.2) then
+				 e.movement=1
+				end
 			end
 		elseif e.swap == 2 then
 			if e.counter <= 6 then
 				e.y+=1
+				check_y_collision(e,lx,ly)
 				e.counter+=1
 			else
 					e.swap = 1
 					e.counter=0
+					if(rnd(1)<0.2) then
+				  e.movement=1
+				 end
 	  end
   end
-  if distance_check(player,e)<25 then
-	 	e.movement=2
-	 end
-	elseif e.movement==2 then
+	elseif e.movement==3 then
 		e.enemy_angle=atan2(player.x-e.x, player.y-e.y)
-  e.enemy_dy=sin(e.enemy_angle)*0.75
-		e.enemy_dx=cos(e.enemy_angle)*0.75
+  e.enemy_dy=sin(e.enemy_angle)*e.speed
+		e.enemy_dx=cos(e.enemy_angle)*e.speed
+		
 		e.x+=e.enemy_dx
-		e.y+=e.enemy_dy	
+		check_x_collision(e,lx,ly)
+		e.y+=e.enemy_dy
+		check_y_collision(e,lx,ly)
  end
 end
 
  
 function spawn_enemies()
-if enemy_spawn_timer<=0 then
+ if enemy_spawn_timer<=0 then
   for i=enemy_spawn_number,0,-1 do
  	 add(enemies,{
- 	 x=rnd(90)+20,
- 	 y=rnd(90)+20,
+ 	 x=0,
+ 	 y=0,
  	 health=rnd(10)+5,
- 	 movement=flr(rnd(2)),
+ 	 movement=0,
  	 swap=1,
  	 counter=1,
  	 enemy_angle=0,
  	 enemy_dy=0,
- 	 enemy_dx=0
+ 	 enemy_dx=0,
+ 	 spawned=0,
+ 	 speed=0.75,
+ 	 target_x=0,
+ 	 target_y=0
  	 })
-  end
+ 	 for e in all(enemies) do
+ 	  spawn_and_set_dest(e)
+   end --for all enemies
   enemy_spawn_timer=rnd(5)+7
   enemy_spawn_number=rnd(3)+1
- end
+  end -- for enemies spawned
+ end --if ready to spawn
  enemy_spawn_timer-=0.1
-end
+ 
+end -- end of func
 
 function distance_check(player,e)
 	local dx = player.x-e.x 
 	local dy = player.y-e.y
 	dist = sqrt(dx^2+dy^2)
 	return dist
+end
+
+function check_x_collision(object,prev_x,prev_y)
+  if collide(object) then
+		 object.x = prev_x
+		 if (object.target_y-object.y)>=0 then
+		  object.y+=(1*object.speed)
+		 else
+		  object.y-=(1*object.speed)
+		 end
+		 if collide(object) then
+		  object.y = prev_y
+		 end
+		end
+end
+
+function check_y_collision(object,prev_x,prev_y)
+  if collide(object) then
+		 object.y = prev_y
+		 if (object.target_x-object.x)>=0 then
+		  object.x+=(1*object.speed)
+		 else
+		  object.x-=(1*object.speed)
+		 end
+		 if collide(object) then
+		  object.x=prev_x
+		 end
+		end
+end
+
+function spawn_and_set_dest(object)
+ if object.spawned == 0 then
+ 	object.spawned = 1
+ 	if game_map==0 then
+ 	 object.x=(rnd(4)+5)*8
+ 	 object.y=1*8
+ 	elseif game_map==1 then
+ 	 object.y=(rnd(2)+6)*8
+ 	 if rnd(1)<0.5 then
+ 	  object.x=24*8
+ 	 else
+ 	  object.x=37*8
+ 	 end --set y on map 1
+ 	end --figure out map 0 vs 1
+ 	if game_map == 0 then
+	  object.target_x = (rnd(14)+1)*8	  
+	 elseif game_map == 1 then
+	  object.target_x = (rnd(14)+24)*8
+	 end --get rand x target
+	 object.target_y = (rnd(14)+1)*8
+ end --if not spawned yet
 end
 -->8
 function init_bullets()
