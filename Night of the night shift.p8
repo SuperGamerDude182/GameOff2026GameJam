@@ -43,7 +43,7 @@ function _draw()
 	 draw_bullets()
 	 draw_cursor()
 	 dcam()
-	 --draw_health()
+	 draw_health()
  end
 end
 -->8
@@ -104,9 +104,9 @@ function move(player_object)
 		player_object.y = ly
 	end
 	
-	if stat(34)==1 then
-		shoot()
-	end
+--	if stat(34)==1 then
+--		shoot()
+--	end
 	--if btnp(❎) then
 	--	shoot()
 	--end
@@ -360,17 +360,13 @@ function update_bullets()
 		bullet_last_fired=time()
 		bullet_ready=true
 	end
-	
-	--need actual code
-	--to better delete bullets
-	--and not have too many
+	shoot()
 	for b in all(bullets) do
 		b.x+=b.bullet_dx
 		b.y+=b.bullet_dy
-		--if b.x > 128 then
-		--	del(bullets,b)
-		--end
-		--figure out delete later
+		if bullet_collide(b) then
+		 del(bullets,b)
+		end
 	end
 end
 
@@ -388,9 +384,23 @@ end
 
 function shoot()
 	if bullet_ready==true then
-	 mouse_pos_x=stat(32) + (player.x-63)
-		mouse_pos_y=stat(33) + (player.y-63)
-		angle=atan2(mouse_pos_x-player.x, mouse_pos_y-player.y)
+	 local closest_dist = 1000
+	 local current_dist = 0
+	 local close_enemy_x = 0
+	 local close_enemy_y = 0
+	  for e in all(enemies) do
+	   current_dist = distance_check(player,e)
+	   if current_dist<closest_dist then
+	    closest_dist = current_dist
+	    close_enemy_x=e.x
+	    close_enemy_y=e.y
+	   end
+	  end
+	  
+	 --mouse_pos_x=stat(32) + (player.x-63)
+		--mouse_pos_y=stat(33) + (player.y-63)
+		--angle=atan2(mouse_pos_x-player.x, mouse_pos_y-player.y)
+	 angle=atan2(close_enemy_x-player.x, close_enemy_y-player.y)
 	
 		add(bullets,{
 		x=player.x,
@@ -401,7 +411,22 @@ function shoot()
 		})
 		bullet_ready=false
 	end
+end
+
+function bullet_collide(player_object)
+	local tl={x=player_object.x,y=player_object.y}
+	local br={x=player_object.x+3,y=player_object.y+3}
 	
+	local c1=fget(mget(tl.x/8,tl.y/8),0)
+	local c2=fget(mget(tl.x/8,br.y/8),0)
+	local c3=fget(mget(br.x/8,tl.y/8),0)
+	local c4=fget(mget(br.x/8,br.y/8),0)
+
+	if c1 or c2 or c3 or c4 then
+		return true
+	else
+		return false
+	end
 end
 -->8
 function dcam()
@@ -410,16 +435,28 @@ end
 -->8
 function init_health()
 	health=3
+	barw=0
+	player_offset_x=0
+	player_offset_y=0
 end
 
 function update_health()
  barw=36*health/3
- 
+ player_offset_x=player.x-63
+	player_offset_y=player.y-63
 end
 
 function draw_health()
-	rect(44,60,84,68,12)
-	rectfill(46,62,46+barw,66,11)
+	rect(player_offset_x,
+	     player_offset_y+1,
+	     player_offset_x+41,
+	     player_offset_y+9,
+	     12)
+	rectfill(player_offset_x+2,
+	     player_offset_y+3,
+	     player_offset_x+3+barw,
+	     player_offset_y+7,
+	     11)
 end
 -->8
 function init_game()
