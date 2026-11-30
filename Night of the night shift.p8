@@ -11,40 +11,32 @@ end
 
 function _update()
  if game_screen == 0 then
-  if btnp(❎) then
-  	game_screen = 1
-  	game_map=flr(rnd(2))
-  	spawn_player_in_map()
-  end
+  update_titlescreen()
  elseif game_screen == 1 then
 		update_player()
 		update_enemies()
 		update_bullets()
 		update_game_ui()
+	elseif game_screen == 3 then
+	 update_results_menu()
 	end
 end
 
 function _draw()
  cls()
  if game_screen == 0 then
-  map(112,0)
-  print("\#9press ❎ to play",30,80,0)
+  draw_titlescreen()
  elseif game_screen == 1 then
 	 map()										--parameters important for later
-	 --if game_map == 0 then
-	 --	map(0,0)
-	 --elseif game_map == 1 then
-	 -- map(0,0,0,0)--i dont know
-	  --why these are the numbers
-	  --but they are
-	  --things are wrong here
-	 --end
 	 draw_player()
 	 draw_enemies()
 	 draw_bullets()
 	 --draw_cursor()
 	 dcam()
 	 draw_game_ui()
+	elseif game_screen == 3 then
+	 camera()
+	 draw_results_menu()
  end
 end
 -->8
@@ -61,7 +53,9 @@ function init_player()
  money=0,
  max_health=3,
  current_health=3,
- score=0
+ score=0,
+ zombie_kills=0,
+ customer_checkouts=0
  }
 end
 
@@ -94,6 +88,10 @@ function update_player()
 		for e in all(enemies) do
    if abs(e.x-player.x)<5 and abs(e.y-player.y)<5 then 
 		 	player.current_health-=1
+		 	if player.current_health<=0 then
+     win=0
+     game_screen=3		 	
+		 	end
 		 	hurt_ready=0
 		 	hurt_timer=30
 		 end
@@ -178,6 +176,7 @@ function update_enemies()
 				if(e.health<=0) then
 					del(enemies,e)
 					player.score+=5
+					player.zombie_kills+=1
 				end
 			end
 		end
@@ -521,20 +520,10 @@ function init_game()
 	game_screen=0
 	game_map=0
 	selection=0
-end
---[[
-function update_game()
-	if game_screen==0 then
-	elseif game_screen==1 then
-	 draw_game()
-	end
+	win=0
 end
 
-function draw_game()
-end
-]]
-
-function update_result_menu()
+function update_choice_menu()
  if game_screen==2 then
   if btn(⬆️) then
 		 selection-=1
@@ -548,6 +537,46 @@ function update_result_menu()
 	 end
 	 menu_selection()
  end
+end
+
+function update_titlescreen()
+ if btnp(❎) then
+  game_screen = 1
+  game_map=flr(rnd(2))
+  spawn_player_in_map()
+ end
+end
+
+function update_results_menu()
+ if btn(❎) then
+  game_screen = 1
+  game_map=flr(rnd(2))
+  spawn_player_in_map()
+  --next game, but in this case
+  --another random stage unless
+  --we add
+ end
+end
+
+function draw_titlescreen()
+ map(112,0)
+ print("\#9press ❎ to play",30,80,0)
+end
+
+function draw_choice_menu()
+ map(112,48)
+ print("choice")
+end
+
+function draw_results_menu()
+ map(112,48)
+ print("results")
+ print("zombie kills:",1*8,2*8)
+ print(player.zombie_kills,13*8,2*8)
+ print("customer checkouts:",1*8,5*8)
+ print(player.customer_checkouts,13*8,5*8)
+ print("final score:",1*8,7*8)
+ print(player.score,13*8,7*8)
 end
 
 function menu_selection()
