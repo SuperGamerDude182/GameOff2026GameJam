@@ -15,8 +15,9 @@ end
 function _update()
  if game_screen == 0 then
   update_titlescreen()
+  music(0,0,12)
  elseif game_screen == 1 then
- music(0)
+ 
 		update_player()
 		update_enemies()
 		update_bullets()
@@ -211,11 +212,15 @@ end
 
 function update_enemies()
  spawn_enemies()
- 
+ for ce in all(corpse_enemies) do
+	ce.timer-=1
+		if ce.timer <= 0 then
+			del(corpse_enemies,ce)
+	 end
+	end
 	for e in all(enemies) do
 		for b in all(bullets) do
 			if abs(e.x-b.x)<5 and abs(e.y-b.y)<8 then
-				--bullet things like damage
 				del(bullets,b)
 				e.current_health-=b.damage
 				if player.aoe_bullet == 1 then
@@ -229,6 +234,7 @@ function update_enemies()
 					if(rnd(1)<0.3) then
 					 spawn_pickup(e)
 					end
+					add(enemy_corpses,{timer = 5, x = e.x,y = e.y,corpselol =flr(rnd(3))+35})
 					del(enemies,e)
 					if vamp == 1 then
 					 vamp_count+=1
@@ -248,7 +254,10 @@ end
 
 function draw_enemies()
 	for e in all(enemies) do
-		spr(32,e.x,e.y)
+			spr(32,e.x,e.y)
+	end
+	for ce in all(enemy_corpses) do
+		spr(ce.corpselol,ce.x,ce.y)
 	end
 end
 
@@ -1112,12 +1121,10 @@ function move_customers(c)
  --0. spawned in, go to rand loc
  --1. wait, then go to a checkout
  --2. go to door and despawn
- if at_checkout==0 then
-	 for e in all(enemies) do
-			if c.hit_tick==0 and distance_check(c,e)<4 then
-			 c.zombify_time-=1
-			 c.hit_tick=1
-			end
+ for e in all(enemies) do
+		if c.hit_tick==0 and distance_check(c,e)<4 then
+		 c.zombify_time-=1
+		 c.hit_tick=1
 		end
 	end
 	if c.zombify_time<=0 then
@@ -1206,23 +1213,6 @@ function move_customers(c)
 		 end
 		end
 	end
-	if abs(c.x-lx)<=0.2 and abs(c.y-ly)<=0.2 then
-	 c.stuck+=1
-	else
-	 c.stuck = 0
-	end
-	if c.stuck>=10 and c.at_checkout==0 and c.checked_out==0 then
-	 c.stuck = 0
-	 c.movement = 0
-	 if game_map == 0 then
-	  c.target_x = (rnd(14)+1)*8	  
-	 elseif game_map == 1 then
-	  c.target_x = (rnd(14)+24)*8
-	 end
-	 c.target_y = (rnd(14)+1)*8
-	elseif c.checked_out==1 then
-	 del(customer,c)
-	end
 end
 
 function spawn_customers()
@@ -1250,8 +1240,7 @@ function spawn_customers()
  	target_x=0,
  	target_y=0,
  	hit_tick=0,
- 	cust_barw=0,
- 	stuck=0
+ 	cust_barw=0
  	})
   for c in all(customers) do
  	 spawn_and_set_dest(c)
@@ -1601,8 +1590,8 @@ __sfx__
 0001000000000000000000000000000000f0500000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
 000100000000000000000000000000000000001b65000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
 000100000000000000000000000023750000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
-011000000c0433f2551b3553f255246150c0431b3551b4550c0431b3553f2553f255246153f2551b4550c0430c0433f2553f2551b355246150c0431b3553f4550c0431b3553f2550c043246150c0433f4550c043
+011000000c0430e2550e3550e255246150c0430e3550e4550c0430e3550e2550e255246150e2550e4550c0430c0430e2550e2550e355246150c0430e3550e4550c0430e3550e2550c043246150c0430e4550c043
 011000000214002120021100214002120021100214002120021100214002120021100214002120021100214002120021100214002120021100214002120021100214002120021100214002120021100214002120
 __music__
-07 41420304
+03 41420304
 
