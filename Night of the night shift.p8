@@ -17,7 +17,6 @@ function _update()
   update_titlescreen()
   music(0,0,12)
  elseif game_screen == 1 then
- 
 		update_player()
 		update_enemies()
 		update_bullets()
@@ -201,7 +200,7 @@ end
 function init_enemies()
 	enemies = {}
 	enemy_corpses={}
-	enemy_speed = 0.45
+	enemy_speed = 0.4
 	enemy_max_health_mult = 1
 	enemy_spawn_timer=0
 	enemy_spawn_number=1
@@ -386,9 +385,9 @@ end
  
 function spawn_enemies()
  local max_health = 0
- if enemy_spawn_timer<=0 and #enemies < 50 then
+ if enemy_spawn_timer<=0 and #enemies < 30 then
   for i=enemy_spawn_number,0,-1 do
-   max_health=(rnd(10)+5)*enemy_max_health_mult
+   max_health=(rnd(4)+5)*enemy_max_health_mult
  	 add(enemies,{
  	 x=0,
  	 y=0,
@@ -408,8 +407,8 @@ function spawn_enemies()
  	 for e in all(enemies) do
  	  spawn_and_set_dest(e)
    end --for all enemies
-  enemy_spawn_timer=(rnd(5)+7)*enemy_spawn_timer_mult
-  enemy_spawn_number=flr((rnd(3)+1)*enemy_spawn_number_mult)
+  enemy_spawn_timer=(rnd(12)+8)*enemy_spawn_timer_mult
+  enemy_spawn_number=flr((rnd(2)+1)*enemy_spawn_number_mult)
   end -- for enemies spawned
  end --if ready to spawn
  enemy_spawn_timer-=0.1
@@ -669,19 +668,19 @@ debuffs:
 ]]
 function add_buff_modifier(x)
  if x == 1 then
-  player.speed+=0.2
+  player.speed+=0.3
  elseif x == 2 then
   player.bullet_speed+=0.5
  elseif x == 3 then
-  player.bullet_damage+=1
+  player.bullet_damage+=1.5
  elseif x == 4 then
   if player.vamp == 0 then
    player.vamp = 1
   else
-   player.bullet_damage+=0.5
+   player.bullet_damage+=0.75
   end
  elseif x == 5 then
-  player.fire_rate-=0.03
+  player.fire_rate-=0.05
   if player.fire_rate<=0.05 then
    player.fire_rate=0.05
   end
@@ -689,19 +688,19 @@ function add_buff_modifier(x)
   if player.phantom == 0 then
    player.phantom = 1
   else
-   player.bullet_speed+=0.2
+   player.bullet_speed+=0.3
   end
  elseif x == 7 then
   if player.aoe_bullet == 0 then
    player.aoe_bullet = 1
   else
-   player.fire_rate-=0.06
+   player.fire_rate-=0.04
    if player.fire_rate<=0.05 then
     player.fire_rate=0.05
    end
   end
  elseif x == 8 then
-  player.checkout_speed+=5
+  player.checkout_speed+=12
  elseif x == 9 then
   player.max_health+=1
   if player.current_health<player.max_health then
@@ -723,25 +722,25 @@ debuffs:
 ]]
 function add_debuff_modifier(x)
  if x == 1 then
-  enemy_speed+=0.15
+  enemy_speed+=0.1
  elseif x == 2 then
-  enemy_max_health_mult+=0.2
+  enemy_max_health_mult+=0.3
  elseif x == 3 then
   enemy_spawn_number_mult+=0.2
  elseif x == 4 then
-  enemy_spawn_timer_mult-=0.05
-  if enemy_spawn_timer_mult<=0.3 then
-   enemy_spawn_timer_mult=0.3
+  enemy_spawn_timer_mult-=0.04
+  if enemy_spawn_timer_mult<=0.4 then
+   enemy_spawn_timer_mult=0.4
   end
  elseif x == 5 then
   enemy_target_range+=5
  elseif x == 6 then
-  player.speed-=0.15
+  player.speed-=0.08
   if player.speed <=0.3 then
    player.speed = 0.3
   end
  elseif x == 7 then
-  player.bullet_speed-=0.15
+  player.bullet_speed-=0.1
   if player.bullet_speed<=0.5 then
    player.bullet_speed=0.5
   end
@@ -763,6 +762,8 @@ function init_game_ui()
 	game_time_hr=0
 	game_time_min=0
 	game_time_cnt=0
+	harder_shift=0
+	even_harder_shift=0
 end
 
 function update_game_ui()
@@ -793,6 +794,14 @@ function update_game_time()
    game_time_min = 0
    game_time_hr+=1
   end
+ end
+ if harder_shift == 0 and game_time_hr == 12 then
+  harder_shift = 1
+  enemy_spawn_number_mult+=0.2
+ end
+ if even_harder_shift == 0 and game_time_hr == 15 then
+  even_harder_shift = 1
+  enemy_spawn_number_mult+=0.3
  end
  if game_time_hr == 18 then
   win = 1
@@ -891,6 +900,8 @@ function reset_game_time()
  game_time_hr = 6
  game_time_min = 0
  game_time_cnt = 0
+ harder_shift=0
+	even_harder_shift=0
 end
 
 -->8
@@ -1123,10 +1134,12 @@ function move_customers(c)
  --0. spawned in, go to rand loc
  --1. wait, then go to a checkout
  --2. go to door and despawn
- for e in all(enemies) do
-		if c.hit_tick==0 and distance_check(c,e)<4 then
-		 c.zombify_time-=1
-		 c.hit_tick=1
+ if c.at_checkout==0 then
+	 for e in all(enemies) do
+			if c.hit_tick==0 and distance_check(c,e)<4 then
+			 c.zombify_time-=1
+			 c.hit_tick=1
+			end
 		end
 	end
 	if c.zombify_time<=0 then
@@ -1158,60 +1171,98 @@ function move_customers(c)
 	c.hit_tick=0
 	
  if c.movement == 0 then
-		c.customer_angle=atan2(c.target_x-c.x, c.target_y-c.y)
-  c.customer_dy=sin(c.customer_angle)*c.speed
-		c.customer_dx=cos(c.customer_angle)*c.speed
+ 	if c.arrived == 0 then
+			c.customer_angle=atan2(c.target_x-c.x, c.target_y-c.y)
+  	c.customer_dy=sin(c.customer_angle)*c.speed
+			c.customer_dx=cos(c.customer_angle)*c.speed
 		
-		check_x_collision(c,c.customer_dx)
-  check_y_collision(c,c.customer_dy)
-  
-		if(abs(c.target_x-c.x)<8) then
-		 if(abs(c.target_y-c.y)<8) then
+		 check_x_collision(c,c.customer_dx)
+   check_y_collision(c,c.customer_dy)
+  end
+		if(abs(c.target_x-c.x)<7) then
+		 if(abs(c.target_y-c.y)<7) then
 		  c.shop_cnt-=1
+		  c.arrived=1
 		  if c.shop_cnt <=0 then
 		   customer_to_checkout(c)
 		   c.movement=1
+		   c.arrived=0
 		   c.shop_cnt=c.shop_delay
 		  end
 		 end
 		end
 	elseif c.movement == 1 then
 	 if c.at_checkout==0 then
-		 c.customer_angle=atan2(c.target_x-c.x, c.target_y-c.y)
-	  c.customer_dy=sin(c.customer_angle)*c.speed
-			c.customer_dx=cos(c.customer_angle)*c.speed
-			
-			check_x_collision(c,c.customer_dx)
-	  check_y_collision(c,c.customer_dy)
-	  
-	  if(abs(c.target_x-c.x)<8) then
-			 if(abs(c.target_y-c.y)<8) then
-			  c.at_checkout=1
-			 end
+	  if c.arrived == 0 then
+			 c.customer_angle=atan2(c.target_x-c.x, c.target_y-c.y)
+		  c.customer_dy=sin(c.customer_angle)*c.speed
+				c.customer_dx=cos(c.customer_angle)*c.speed
+			 
+			 check_x_collision(c,c.customer_dx)
+		  check_y_collision(c,c.customer_dy)
+		  
+		  if(abs(c.target_x-c.x)<7) then
+				 if(abs(c.target_y-c.y)<7) then
+				  c.at_checkout=1
+				  c.arrived = 1
+				  c.shop_cnt=c.shop_delay
+				 end
+				end
 			end
 		else
 		 checking_out(c)
 		 if c.checked_out==1 then
 		  c.at_checkout=0
+		  c.arrived=0
 		  customer_leave(c)
 		  c.movement=2
 		  c.shop_cnt=c.shop_delay
 		 end
 		end
 		elseif c.movement == 2 then
-	 c.customer_angle=atan2(c.target_x-c.x, c.target_y-c.y)
-  c.customer_dy=sin(c.customer_angle)*c.speed
-		c.customer_dx=cos(c.customer_angle)*c.speed
-		
-		check_x_collision(c,c.customer_dx)
-  check_y_collision(c,c.customer_dy)
-  
-  if(abs(c.target_x-c.x)<8) then
-		 if(abs(c.target_y-c.y)<8) then
+			if c.arrived == 0 then
+			 c.customer_angle=atan2(c.target_x-c.x, c.target_y-c.y)
+		  c.customer_dy=sin(c.customer_angle)*c.speed
+				c.customer_dx=cos(c.customer_angle)*c.speed
+				
+				check_x_collision(c,c.customer_dx)
+		  check_y_collision(c,c.customer_dy)
+	  end
+  if(abs(c.target_x-c.x)<7) then
+		 if(abs(c.target_y-c.y)<7) then
 		  c.shop_delay-=10
+		  c.arrived=1
 		  if c.shop_delay <=0 then
 		   del(customers,c)
 		  end
+		 end
+		end
+	end
+	if c.at_checkout==0 and c.movement != 3 then
+		local new_dist = abs(c.target_x-c.x)+abs(c.target_y-c.y)
+		local old_dist = abs(c.target_x-lx)+abs(c.target_y-ly)
+		if (abs(c.x-lx)<0.1 and abs(c.y-ly)<0.1) or (new_dist>(old_dist-0.05)) then
+		 c.stuck +=1
+		else
+		 c.stuck = 0
+		end
+		if c.stuck>=50 then
+		 c.stuck = 0
+		 if c.movement==1 or c.movement==0 then
+		  customer_to_checkout(c)
+		  c.movement=1
+		  c.arrived=0
+		  if rnd(1)<0.5 then
+				 if game_map == 0 then
+				  c.target_x = (rnd(14)+1)*8	  
+				 elseif game_map == 1 then
+				  c.target_x = (rnd(14)+24)*8
+				 end 
+				 c.target_y = (rnd(14)+1)*8
+				 c.movement=0
+				end
+		 else
+		  del(customers,c)
 		 end
 		end
 	end
@@ -1241,6 +1292,8 @@ function spawn_customers()
  	checked_out=0,
  	target_x=0,
  	target_y=0,
+ 	stuck=0,
+ 	arrived=0,
  	hit_tick=0,
  	cust_barw=0
  	})
@@ -1281,7 +1334,7 @@ function customer_leave(c)
 end
 
 function checking_out(c)
- if distance_check(player,c)<25 then
+ if distance_check(player,c)<20 then
   if btn(🅾️) and c.checked_out == 0 then
    c.shop_cnt-=player.checkout_speed
   end
@@ -1299,8 +1352,8 @@ __gfx__
 00700700f71ff17ff71ff17ff71ff17ff71ff17ff71ff17ff71ff17f00d5d000000d5d0000000000000000000000000000000000000000005445599544444444
 00077000ffffffffffffffffffffffffffffffffffffffffffffffff00d5d000000d5d0000099000000cc0000000000000000000000000006666666644444444
 000770000037730000377300003773000037730000377300003773000005d000000d500000099000000cc0000000000000000000000000006666666644444444
-0070070000333300f03333000033330f003333000033330f0033330f0005d000000d500000000000000000000000000000000000000000001c55e85544444444
-00000000f03bb30f003bb30ff03bb300f03bb30ff03bb300f03bb300000dd000000dd0000000000000000000000000000000000000000000c1c58e8544444444
+00700700003333000033330f0033330f00333300f03333000033330f0005d000000d500000000000000000000000000000000000000000001c55e85544444444
+00000000f03bb30ff03bb300f03bb300f03bb30f003bb30ff03bb300000dd000000dd0000000000000000000000000000000000000000000c1c58e8544444444
 000000000050050000500d0000d005000050050000500d0000d00500000000000000000000000000000000000000000000000000000000005c1558e544444444
 5dd666dd5566661000555555555555555555550051666155644b4665888869995ccccccc5666d666555555556666666560070076e22663b34444455544444444
 5dd666dd566666c605666616562222656aaaaa50711111654b399465555569495c11111c5070d7006070070670060705670070062e26633b47775bb544444444
